@@ -4,6 +4,8 @@ import waysDeliveries from '@/shared/enums/waysDeliveries';
 import TypeProduct from '@/shared/enums/typeProduct';
 import Vue from 'vue';
 
+const FREE_CODE_TAXES = '05';
+
 function isComposed(product) {
 	const composeCode = getDeeper('typeInfo.code')(product);
 	return composeCode === TypeProduct.compose;
@@ -233,7 +235,7 @@ function getOrderDetails(products, warehouseId, warehouseName, salPriceListId) {
 			brandName: getDeeper('warehouseProduct.brand.name')(p) || p.brandName,
 			categoryId: p.categoryId,
 			categoryName: getDeeper('category.name')(p) || p.categoryName,
-			codeTaxes: taxes[0].code,
+			codeTaxes: newTaxes[0].code,
 			description: p.description,
 			discount: p.discount || 0,
 			discountPercentage: p.discountPercentage || 0,
@@ -276,9 +278,13 @@ function getOrderDetails(products, warehouseId, warehouseName, salPriceListId) {
 	});
 }
 
+function getMainTax(taxes) {
+	return taxes.find(tax => tax.code !== FREE_CODE_TAXES) || taxes[0];
+}
+
 function setTaxes(taxes) {
 	const newTaxes = [];
-	if (!taxes && taxes.length === 0) {
+	if (!taxes || taxes.length === 0) {
 		newTaxes[0] = {
 			code: '01',
 			codeTable: 'TABLE17',
@@ -288,7 +294,7 @@ function setTaxes(taxes) {
 			percentage: 0,
 		};
 	} else {
-		const tax = taxes[0];
+		const tax = getMainTax(taxes);
 		newTaxes[0] = {
 			code: tax.code,
 			codeTable: tax.codeTable,
